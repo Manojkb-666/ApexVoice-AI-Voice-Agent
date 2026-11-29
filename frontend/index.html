@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ApexVoice - AI Customer Voice Agent</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- TOP NAVBAR -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <div class="brand-icon">🎙️</div>
+      <div class="brand-title">Apex<span>Voice</span></div>
+      <span id="appModePill" class="mode-pill demo-mode">🟡 Zero-Credential Demo Mode</span>
+      <span id="aiProviderBadge" class="mode-pill provider-fallback">🧠 AI: RULE-BASED</span>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="tab-overview">📊 Live Monitor</button>
+      <button class="nav-tab" data-tab="tab-history">📞 Call History</button>
+      <button class="nav-tab" data-tab="tab-analytics">📈 Analytics</button>
+      <button class="nav-tab" data-tab="tab-settings">⚙️ Agent Settings</button>
+      <button class="nav-tab" data-tab="tab-rag">📚 Knowledge Base (RAG)</button>
+      <button class="nav-tab" data-tab="tab-kb">🏙️ Bengaluru KB</button>
+    </nav>
+
+    <div class="nav-status">
+      <span id="wsStatusPill" class="status-pill offline">● Connecting...</span>
+    </div>
+  </header>
+
+  <!-- MAIN VIEW CONTAINER -->
+  <main class="main-content">
+
+    <!-- ==================== TAB 1: LIVE MONITOR & OVERVIEW ==================== -->
+    <section id="tab-overview" class="tab-pane active">
+
+      <!-- METRICS ROW -->
+      <div class="metrics-row">
+        <div class="metric-card">
+          <div class="metric-label">Total Calls</div>
+          <div id="metricTotalCalls" class="metric-value">0</div>
+          <div class="metric-sub">Demo &amp; Telephony Volume</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Active Calls</div>
+          <div id="metricActiveCalls" class="metric-value">0</div>
+          <div class="metric-sub">Currently Active</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Completed &amp; Resolved</div>
+          <div id="metricResolvedCalls" class="metric-value">0</div>
+          <div class="metric-sub">Handled Inquiries</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Appointments Booked</div>
+          <div id="metricBookedDemos" class="metric-value">0</div>
+          <div class="metric-sub">Demos &amp; Consultations</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Avg Call Duration</div>
+          <div id="metricAvgDuration" class="metric-value">00:00</div>
+          <div class="metric-sub">Time per Conversation</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Resolution Rate</div>
+          <div id="metricResolutionRate" class="metric-value">100%</div>
+          <div class="metric-sub">AI Self-Service Success</div>
+        </div>
+      </div>
+
+      <!-- 2-COL WORKSPACE -->
+      <div class="grid-2">
+        <!-- LEFT: LIVE CONVERSATION MONITOR -->
+        <div class="card-panel">
+          <div class="panel-head">
+            <h3>🔴 Live Telephony &amp; Simulation Monitor</h3>
+            <span id="agentStatusBadge" class="agent-status-badge idle"><span class="dot"></span> Agent Idle</span>
+          </div>
+
+          <!-- Caller Meta & Live Timer -->
+          <div class="live-call-meta">
+            <div class="caller-avatar">👤</div>
+            <div class="caller-info">
+              <div>
+                <strong id="activeCallerNumber">+1 (555) 234-5678</strong>
+                <span id="activeCallTypeTag" class="badge-type demo" style="margin-left:8px;">DEMO</span>
+              </div>
+              <small>Simulated Caller / Telephony Stream</small>
+            </div>
+            <div class="call-timer-box">
+              <small>Call Duration</small>
+              <strong id="liveCallTimer">00:00</strong>
+            </div>
+          </div>
+
+          <!-- Live Audio Waveform Canvas -->
+          <div class="waveform-box">
+            <canvas id="liveWaveCanvas" width="600" height="60"></canvas>
+          </div>
+
+          <!-- Real-Time Streaming Transcript -->
+          <div id="liveTranscript" class="live-transcript-box">
+            <div class="transcript-placeholder">
+              📞 No active telephone or simulation call.<br>
+              <small>Click <b>Start Demo Call</b> or select one of the Quick Test chips below.</small>
+            </div>
+          </div>
+
+          <!-- Microphone Voice Interaction & Telephony Controls -->
+          <div class="voice-controls-bar">
+            <button id="btnStartListening" class="btn-mic start" title="Start speaking via your Mac microphone">
+              <span class="mic-dot"></span>
+              <span class="mic-icon">🎙️</span>
+              <span class="btn-text">Start Listening</span>
+            </button>
+            <button id="btnStopListening" class="btn-mic stop hidden" title="Stop listening">
+              <span class="mic-pulse"></span>
+              <span class="mic-icon">⏹️</span>
+              <span class="btn-text">Stop Listening</span>
+            </button>
+            <button id="btnSimulateCall" class="btn-primary" style="background:#10b981;">Start Demo Call</button>
+            <button id="btnEndActiveCall" class="btn-danger hidden">End Call</button>
+          </div>
+
+          <!-- Microphone & Voice Activity Status Banner -->
+          <div id="micStatusBanner" class="mic-status-banner ready">
+            <span id="micStatusIcon" class="status-icon">🎙️</span>
+            <span id="micStatusText">Mac Microphone Ready. Click <b>Start Listening</b> to talk with Ava.</span>
+          </div>
+
+          <!-- Text-Input Fallback Row -->
+          <div class="sim-controls-row">
+            <input type="text" id="simSpeechInput" class="sim-input" placeholder="Type customer speech (or speak using Start Listening)..." />
+            <button id="btnSendSimSpeech" class="btn-primary">Send</button>
+          </div>
+
+          <!-- Quick Test Conversation Chips -->
+          <div class="quick-chips-row">
+            <span class="quick-chips-label">Quick Test Flows:</span>
+            <button class="quick-chip" data-prompt="What flights are available from Bengaluru to Delhi tomorrow?">✈️ Flights to Delhi</button>
+            <button class="quick-chip" data-prompt="Which terminal operates IndiGo domestic flights at Bengaluru airport?">🏢 Airport Terminal</button>
+            <button class="quick-chip" data-prompt="Can you recommend a hotel near Bengaluru airport under ₹4000?">🏨 Airport Hotel</button>
+            <button class="quick-chip" data-prompt="Where can I find the best dosa in Bengaluru?">🍛 Best Dosa / Food</button>
+            <button class="quick-chip" data-prompt="Which Kannada movies are playing in Bengaluru multiplexes?">🎬 Movies &amp; Cinemas</button>
+            <button class="quick-chip" data-prompt="How much does CloudSync cost?">💳 Pricing Plans</button>
+            <button class="quick-chip" data-prompt="Can I book a demo for tomorrow at 2 PM?">📅 Book Demo</button>
+            <button class="quick-chip" data-prompt="I need to talk to a human representative">👤 Human Transfer</button>
+          </div>
+        </div>
+
+        <!-- RIGHT: LIVE INTENTS & SUMMARY -->
+        <div class="card-panel">
+          <div class="panel-head">
+            <h3>🧠 Intent &amp; Intelligence</h3>
+            <span id="detectedIntentBadge" class="badge-intent general">READY</span>
+          </div>
+
+          <!-- Integrations Status Badges -->
+          <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+            <span id="pillTwilio" class="badge-status ready">Twilio: Demo Mode</span>
+            <span id="pillOpenAI" class="badge-status ready">AI: Local Brain Active</span>
+            <span id="pillDeepgram" class="badge-status ready">Deepgram: Optional</span>
+          </div>
+
+          <!-- Active AI Provider Badge & Telemetry -->
+          <div class="ai-provider-card">
+            <div class="provider-header">
+              <span class="provider-label">ACTIVE AI BRAIN:</span>
+              <span id="pillAIActiveProvider" class="badge-provider fallback">RULE-BASED</span>
+            </div>
+            <div class="provider-details">
+              <span>Model: <b id="providerActiveModel">llama3.2:3b</b></span>
+              <span>Connection: <b id="providerConnectionStatus">Checking...</b></span>
+              <span>Mode: <b id="providerOperatingMode">Local AI</b></span>
+              <span>Endpoint: <b id="providerEndpoint">127.0.0.1:11434</b></span>
+            </div>
+            <div id="providerWarningBox" class="provider-warning hidden">
+              ⚠️ <span id="providerWarningText">Ollama daemon is offline on 127.0.0.1:11434. Running on Rule-Based Fallback.</span>
+            </div>
+          </div>
+
+          <!-- Live Conversation State Panel -->
+          <div class="ai-provider-card" id="liveStateCard" style="margin-bottom:16px;">
+            <div class="provider-header">
+              <span class="provider-label">CONVERSATION STATE</span>
+              <span id="stateCurrentIntent" class="badge-intent general" style="font-size:10px;padding:2px 8px;">GENERAL</span>
+            </div>
+            <div class="provider-details" style="flex-wrap:wrap;gap:8px;">
+              <span>Demo Date: <b id="stateDemoDate">—</b></span>
+              <span>Time: <b id="stateDemoTime">—</b></span>
+              <span>Booking: <b id="stateBookingStatus">NOT_STARTED</b></span>
+            </div>
+            <div class="provider-details" style="flex-wrap:wrap;gap:8px;">
+              <span>Transfer: <b id="stateTransferStatus">NOT_REQUESTED</b></span>
+              <span>Support: <b id="stateSupportStatus">NOT_REQUESTED</b></span>
+              <span>RAG Grounded: <b id="stateRAGGrounded">—</b></span>
+            </div>
+          </div>
+
+          <!-- Top Intent Bars -->
+          <div class="intent-bars-list">
+            <div class="intent-row">
+              <span class="intent-label">Pricing Inquiry</span>
+              <div class="intent-track"><div id="barIntent_pricing" class="intent-fill fill-pricing" style="width:0%"></div></div>
+              <span id="valIntent_pricing" class="intent-pct">0%</span>
+            </div>
+            <div class="intent-row">
+              <span class="intent-label">Book a Demo</span>
+              <div class="intent-track"><div id="barIntent_demo" class="intent-fill fill-demo" style="width:0%"></div></div>
+              <span id="valIntent_demo" class="intent-pct">0%</span>
+            </div>
+            <div class="intent-row">
+              <span class="intent-label">Support Ticket</span>
+              <div class="intent-track"><div id="barIntent_support" class="intent-fill fill-support" style="width:0%"></div></div>
+              <span id="valIntent_support" class="intent-pct">0%</span>
+            </div>
+            <div class="intent-row">
+              <span class="intent-label">Human Transfer</span>
+              <div class="intent-track"><div id="barIntent_transfer" class="intent-fill fill-transfer" style="width:0%"></div></div>
+              <span id="valIntent_transfer" class="intent-pct">0%</span>
+            </div>
+            <div class="intent-row">
+              <span class="intent-label">General Inquiry</span>
+              <div class="intent-track"><div id="barIntent_general" class="intent-fill fill-general" style="width:0%"></div></div>
+              <span id="valIntent_general" class="intent-pct">0%</span>
+            </div>
+          </div>
+
+          <!-- Real-Time AI Call Summary -->
+          <div id="liveSummaryBox" class="summary-box hidden">
+            <h4>✅ Automated Call Summary</h4>
+            <p id="liveSummaryText">Processing...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CALL HISTORY ==================== -->
+    <section id="tab-history" class="tab-pane">
+      <div class="card-panel">
+        <div class="panel-head">
+          <h3>📞 Telephone &amp; Simulation Call History</h3>
+        </div>
+
+        <div class="table-controls">
+          <input type="text" id="searchCallHistory" class="filter-input" placeholder="🔍 Search caller number, SID or summary..." style="flex:1;" />
+          <select id="filterCallType" class="filter-input">
+            <option value="">All Types (DEMO &amp; REAL)</option>
+            <option value="DEMO">DEMO Only</option>
+            <option value="REAL">REAL Telephony Only</option>
+          </select>
+          <select id="filterCallStatus" class="filter-input">
+            <option value="">All Statuses</option>
+            <option value="in-progress">In-Progress</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Call ID</th>
+                <th>Type</th>
+                <th>Caller Number</th>
+                <th>Timestamp</th>
+                <th>Duration</th>
+                <th>Intent</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="callHistoryTableBody">
+              <tr><td colspan="8" class="empty-state">Loading call records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ANALYTICS ==================== -->
+    <section id="tab-analytics" class="tab-pane">
+      <div class="card-panel">
+        <div class="panel-head">
+          <h3>📈 Telephony &amp; AI Performance Analytics</h3>
+        </div>
+        <div style="height:320px;position:relative;">
+          <canvas id="weeklyVolumeChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: AGENT SETTINGS ==================== -->
+    <section id="tab-settings" class="tab-pane">
+      <div class="card-panel" style="max-width:800px;margin:0 auto;">
+        <div class="panel-head">
+          <h3>⚙️ AI Voice Agent Persona &amp; Knowledge Configuration</h3>
+        </div>
+
+        <div style="background:var(--bg-subtle);padding:14px;border-radius:8px;margin-bottom:18px;font-size:13px;border:1px solid var(--border-color);">
+          <strong style="color:var(--primary);">System Integration Status:</strong><br>
+          <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">
+            <span>Twilio Telephony: <b id="settingTwilioStatus" style="color:var(--text-primary);">Checking...</b></span>
+            <span>Ollama Local AI: <b id="settingOllamaStatus" style="color:var(--text-primary);">Checking...</b></span>
+            <span>OpenAI Cloud AI: <b id="settingOpenAIStatus" style="color:var(--text-primary);">Checking...</b></span>
+            <span>Deepgram Speech: <b id="settingDeepgramStatus" style="color:var(--text-primary);">Checking...</b></span>
+            <span>Active Brain: <b id="settingActiveBrain" style="color:var(--accent-green);">Checking...</b></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Agent Name</label>
+          <input type="text" id="settingAgentName" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label>Business Name</label>
+          <input type="text" id="settingBusinessName" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label>Spoken Greeting Message</label>
+          <input type="text" id="settingGreeting" class="form-input" />
+        </div>
+
+        <div class="form-group">
+          <label>System Prompt (Personality &amp; Guidelines)</label>
+          <textarea id="settingPrompt" class="form-textarea" style="height:140px;"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Business Knowledge (Pricing, Demos, Support)</label>
+          <textarea id="settingKnowledge" class="form-textarea" style="height:140px;"></textarea>
+        </div>
+
+        <button id="btnSaveSettings" class="btn-primary">Save Agent Configuration</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: KNOWLEDGE BASE & RAG ==================== -->
+    <section id="tab-rag" class="tab-pane">
+      <div class="card-panel" style="max-width:980px;margin:0 auto;">
+        <div class="panel-head">
+          <h3>📚 Verified Knowledge Base &amp; RAG Intelligence</h3>
+          <span id="ragStatusBadge" class="badge-status ready">ONLINE</span>
+        </div>
+
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+          Ava retrieves verified facts from structured company reference documents before speaking.
+          All documents are tagged <b>[SAMPLE / DEMO REFERENCE ONLY]</b> to ensure strict hallucination prevention.
+        </p>
+
+        <!-- RAG Telemetry Metric Cards -->
+        <div class="metrics-row" style="margin-bottom:20px;">
+          <div class="metric-card">
+            <div class="metric-label">Indexed Documents</div>
+            <div id="ragMetricDocs" class="metric-value">10</div>
+            <div class="metric-sub">Verified KB Files</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Vector Chunks</div>
+            <div id="ragMetricChunks" class="metric-value">56</div>
+            <div class="metric-sub">Indexed Text Chunks</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Embedding Model</div>
+            <div id="ragMetricModel" class="metric-value" style="font-size:16px;padding-top:6px;">Dense-TFIDF-256</div>
+            <div class="metric-sub">Local Zero-Credential</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Vector Database</div>
+            <div id="ragMetricDB" class="metric-value" style="font-size:16px;padding-top:6px;">SQLite &amp; Memory</div>
+            <div class="metric-sub">Cosine Dot-Product</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Last Indexed</div>
+            <div id="ragMetricLastIndexed" class="metric-value" style="font-size:13px;padding-top:8px;">Just now</div>
+            <div class="metric-sub">Sync Timestamp</div>
+          </div>
+        </div>
+
+        <!-- Interactive RAG Knowledge Tester -->
+        <div style="background:var(--bg-subtle);padding:18px;border-radius:8px;border:1px solid var(--border-color);margin-bottom:20px;">
+          <h4 style="margin-bottom:10px;font-size:15px;color:var(--text-primary);">🧪 Test Customer Query Against Knowledge Base</h4>
+          <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">
+            Simulate a customer inquiry to test vector retrieval, similarity scores, and strict server-side hallucination prevention.
+          </p>
+          <div class="sim-controls-row">
+            <input type="text" id="ragTestInput" class="sim-input" placeholder="e.g., Are you SOC 2 certified? or What is your refund policy?" style="flex:1;" />
+            <button id="btnRunRAGTest" class="btn-primary">Query Knowledge Base</button>
+          </div>
+
+          <!-- Quick Test Question Chips -->
+          <div class="quick-chips-row" style="margin-top:10px;">
+            <span class="quick-chips-label">Sample Questions:</span>
+            <button class="quick-chip rag-chip" data-query="Are you SOC 2 certified?">🔒 SOC 2 Compliance</button>
+            <button class="quick-chip rag-chip" data-query="What is your refund policy?">💰 Refund Policy</button>
+            <button class="quick-chip rag-chip" data-query="How much does CloudSync Pro cost?">💳 Pricing Plans</button>
+            <button class="quick-chip rag-chip" data-query="Can you confirm an appointment for tomorrow?">📅 Confirm Appointment</button>
+            <button class="quick-chip rag-chip" data-query="Do you support tape backup?">📼 Tape Backup Spec</button>
+            <button class="quick-chip rag-chip" data-query="What is your stock ticker?">🚫 Unsupported Question</button>
+          </div>
+
+          <!-- RAG Test Results Container -->
+          <div id="ragTestResults" class="hidden" style="margin-top:16px;background:var(--bg-card);padding:14px;border-radius:8px;border:1px solid var(--border-color);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <span style="font-weight:600;font-size:14px;color:var(--text-primary);">Retrieval Verdict:</span>
+              <span id="ragResultVerdict" class="badge-intent general">GROUNDED</span>
+            </div>
+            <div style="margin-bottom:10px;">
+              <span style="font-size:12px;color:var(--text-secondary);">Ava's Grounded Spoken Response:</span>
+              <p id="ragResultAnswer" style="font-size:14px;color:#38bdf8;background:rgba(56,189,248,0.08);padding:10px;border-radius:6px;margin-top:4px;border-left:3px solid #38bdf8;"></p>
+            </div>
+            <div>
+              <span style="font-size:12px;color:var(--text-secondary);">Retrieved Source Chunks &amp; Scores:</span>
+              <div id="ragResultChunks" style="margin-top:6px;display:flex;flex-direction:column;gap:8px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <button id="btnReindexRAG" class="btn-primary" style="background:var(--bg-subtle);border:1px solid var(--border-color);color:var(--text-primary);">🔄 Re-index Knowledge Base Documents</button>
+          <span style="font-size:11px;color:var(--text-secondary);">Located in <code>data/knowledge_base/*.md</code></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: BENGALURU KNOWLEDGE BASE MANAGEMENT ==================== -->
+    <section id="tab-kb" class="tab-pane">
+      <div class="card-panel">
+        <div class="panel-head">
+          <h3>🏙️ Bengaluru Knowledge Base Management</h3>
+          <span id="kbStatsBadge" class="badge-status ready">0 Records</span>
+        </div>
+
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+          Manage verified and reference records for Bengaluru airport, airlines, hotels, restaurants, cinema theatres, and general city guide.
+          All changes can be instantly re-indexed into Ava's RAG neural search engine.
+        </p>
+
+        <!-- KB Metrics Row -->
+        <div class="metrics-row" style="margin-bottom:16px;">
+          <div class="metric-card">
+            <div class="metric-label">Total Records</div>
+            <div id="metricKBTotal" class="metric-value">0</div>
+            <div class="metric-sub">Across All Categories</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Verified Records</div>
+            <div id="metricKBVerified" class="metric-value" style="color:#10b981;">0</div>
+            <div class="metric-sub">Officially Confirmed</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Needs Review</div>
+            <div id="metricKBReview" class="metric-value" style="color:#f59e0b;">0</div>
+            <div class="metric-sub">Pending Verification</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Categories</div>
+            <div id="metricKBCats" class="metric-value">6</div>
+            <div class="metric-sub">Flights, Hotels, Food, etc.</div>
+          </div>
+        </div>
+
+        <!-- Filter & Action Controls -->
+        <div class="table-controls" style="flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <input type="text" id="searchKBInput" class="filter-input" placeholder="🔍 Search records by name, area, or description..." style="flex:1;min-width:200px;" />
+          <select id="filterKBCategory" class="filter-input">
+            <option value="">All Categories</option>
+            <option value="flights">✈️ Flights &amp; Airlines</option>
+            <option value="airport">🏢 Airport &amp; Transit</option>
+            <option value="hotels">🏨 Hotels &amp; Stays</option>
+            <option value="restaurants">🍛 Restaurants &amp; Food</option>
+            <option value="movies">🎬 Movies &amp; Cinemas</option>
+            <option value="general">📍 City Guide &amp; General</option>
+          </select>
+          <select id="filterKBStatus" class="filter-input">
+            <option value="">All Statuses</option>
+            <option value="VERIFIED">✅ Verified</option>
+            <option value="SAMPLE_REFERENCE">📋 Sample Reference</option>
+            <option value="NEEDS_REVIEW">⚠️ Needs Review</option>
+            <option value="EXPIRED">❌ Expired</option>
+          </select>
+          <button id="btnOpenAddKBModal" class="btn-primary" style="background:#0284c7;">➕ Add Record</button>
+          <button id="btnImportJSON" class="btn-primary" style="background:var(--bg-subtle);border:1px solid var(--border-color);color:var(--text-primary);">📁 Import JSON</button>
+          <button id="btnImportCSV" class="btn-primary" style="background:var(--bg-subtle);border:1px solid var(--border-color);color:var(--text-primary);">📄 Import CSV</button>
+          <button id="btnReindexKB" class="btn-primary" style="background:#10b981;">🔄 Reindex RAG</button>
+          <input type="file" id="kbFileInput" class="hidden" accept=".json,.csv" />
+        </div>
+
+        <!-- KB Records Table -->
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Record ID / Name</th>
+                <th>Category</th>
+                <th>Area / Location</th>
+                <th>Price / Fare</th>
+                <th>Status</th>
+                <th>Official Website</th>
+                <th>Last Updated</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="kbTableBody">
+              <tr><td colspan="8" class="empty-state">Loading knowledge records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ADD / EDIT KB RECORD MODAL -->
+  <div id="kbRecordModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:650px;">
+      <div class="modal-header">
+        <h3 id="modalKBTitle">Add Knowledge Base Record</h3>
+        <button class="btn-close" onclick="window.dashboard.closeKBModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editKBRecordId" value="" />
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="kbInputCategory" class="form-input">
+            <option value="hotels">Hotels &amp; Accommodation</option>
+            <option value="restaurants">Restaurants &amp; Dining</option>
+            <option value="flights">Flights &amp; Airlines</option>
+            <option value="airport">Airport &amp; Transportation</option>
+            <option value="movies">Movies &amp; Theatres</option>
+            <option value="general">General City Information</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Name *</label>
+          <input type="text" id="kbInputName" class="form-input" placeholder="e.g., The Leela Palace or Vidyarthi Bhavan" required />
+        </div>
+        <div class="form-group">
+          <label>Area / Neighbourhood</label>
+          <input type="text" id="kbInputArea" class="form-input" placeholder="e.g., Indiranagar, Koramangala, Devanahalli" />
+        </div>
+        <div class="form-group">
+          <label>Full Address / Location</label>
+          <input type="text" id="kbInputLocation" class="form-input" placeholder="e.g., Old Airport Road, Bengaluru, Karnataka 560008" />
+        </div>
+        <div class="form-group">
+          <label>Price Range / Fares</label>
+          <input type="text" id="kbInputPrice" class="form-input" placeholder="e.g., ₹200-400 per person or ₹3,500-12,000" />
+        </div>
+        <div class="form-group">
+          <label>Verification Status *</label>
+          <select id="kbInputStatus" class="form-input">
+            <option value="VERIFIED">VERIFIED (Confirmed Official)</option>
+            <option value="SAMPLE_REFERENCE">SAMPLE_REFERENCE (Approximate Demo Data)</option>
+            <option value="NEEDS_REVIEW">NEEDS_REVIEW (Pending Verification)</option>
+            <option value="EXPIRED">EXPIRED (Outdated)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Official Website URL</label>
+          <input type="url" id="kbInputWebsite" class="form-input" placeholder="https://..." />
+        </div>
+        <div class="form-group">
+          <label>Booking / Reservation URL</label>
+          <input type="url" id="kbInputBookingUrl" class="form-input" placeholder="https://..." />
+        </div>
+        <div class="form-group">
+          <label>Public Source / Verification URL</label>
+          <input type="url" id="kbInputSourceUrl" class="form-input" placeholder="https://..." />
+        </div>
+        <div class="form-group">
+          <label>Description &amp; Highlights</label>
+          <textarea id="kbInputDesc" class="form-textarea" style="height:90px;" placeholder="Brief details, specialties, operating hours..."></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+          <button class="btn-primary" style="background:var(--bg-subtle);border:1px solid var(--border-color);color:var(--text-primary);" onclick="window.dashboard.closeKBModal()">Cancel</button>
+          <button id="btnSaveKBRecord" class="btn-primary" style="background:#0284c7;" onclick="window.dashboard.saveKBRecord()">Save Record</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CALL DETAIL MODAL -->
+  <div id="callDetailModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalCallTitle">Call Details</h3>
+        <button class="btn-close" onclick="window.dashboard.closeModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="modalCallMeta" class="modal-meta"></div>
+        <div>
+          <h4 style="font-size:13px;color:#9ca3af;margin-bottom:8px;">Automated Summary</h4>
+          <p id="modalCallSummary" style="font-size:14px;color:#e2e8f0;background:#1e293b;padding:12px;border-radius:8px;"></p>
+        </div>
+        <div>
+          <h4 style="font-size:13px;color:#9ca3af;margin-bottom:8px;">Full Conversation Transcript</h4>
+          <div id="modalTranscripts" class="live-transcript-box" style="height:240px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/dashboard.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

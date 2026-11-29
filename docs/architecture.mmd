@@ -1,0 +1,58 @@
+flowchart TD
+    subgraph Clients["Client Interfaces"]
+        PHONE["Phone Call (Twilio PSTN)"]
+        BROWSER["Browser Dashboard (Web Speech API + SpeechSynthesis)"]
+    end
+
+    subgraph FastAPI["FastAPI Backend (port 8000)"]
+        ROUTES_VOICE["/voice, /voice/process, /voice/status, /voice/simulate/*"]
+        ROUTES_WS["/ws/dashboard, /ws/media-stream"]
+        ROUTES_API["/api/calls, /api/analytics, /api/settings, /api/rag/*, /api/kb/*, /api/live-data/*"]
+        SECURITY["Security Layer (Rate Limiter + HTTP Basic Auth + Twilio Signature)"]
+        CONV["Conversation Service"]
+        STATE["Conversation State Manager (Intent, Slots, History)"]
+        AI_PROV["AI Provider (Cascading Selection)"]
+        RAG["RAG Service (DenseTFIDFVectorizer 256-dim)"]
+        LIVE_SVC["Live Data Service (Intent -> Adapter Routing)"]
+    end
+
+    subgraph AI["AI Providers (Cascading)"]
+        OLLAMA["Ollama llama3.2:3b (127.0.0.1:11434)"]
+        OPENAI_FB["OpenAI GPT-4o-mini (Optional Fallback)"]
+        RULE["Rule-Based Engine (Deterministic Fallback)"]
+    end
+
+    subgraph LiveAdapters["Live Data Adapters"]
+        WX["WeatherAdapter (Open-Meteo, LIVE_VERIFIED)"]
+        AP["AirportAdapter (BLR Guide, STATIC_VERIFIED)"]
+        FL["FlightAdapter (SAMPLE_REFERENCE + Booking Links)"]
+        HT["HotelAdapter (SAMPLE_REFERENCE + Booking Links)"]
+        RS["RestaurantAdapter (SAMPLE_REFERENCE + Zomato Links)"]
+        MV["MovieAdapter (SAMPLE_REFERENCE + BookMyShow Links)"]
+    end
+
+    subgraph Storage["Persistence"]
+        KB["Knowledge Base (17 MD files, 166 chunks)"]
+        DB["SQLite (data/voice_agent.db)"]
+    end
+
+    PHONE --> ROUTES_VOICE
+    BROWSER --> ROUTES_WS
+    BROWSER --> ROUTES_API
+    ROUTES_VOICE --> SECURITY
+    SECURITY --> CONV
+    CONV --> STATE
+    STATE --> LIVE_SVC
+    CONV --> RAG
+    RAG --> KB
+    LIVE_SVC --> WX
+    LIVE_SVC --> AP
+    LIVE_SVC --> FL
+    LIVE_SVC --> HT
+    LIVE_SVC --> RS
+    LIVE_SVC --> MV
+    CONV --> AI_PROV
+    AI_PROV --> OLLAMA
+    OLLAMA --> OPENAI_FB
+    OPENAI_FB --> RULE
+    CONV --> DB

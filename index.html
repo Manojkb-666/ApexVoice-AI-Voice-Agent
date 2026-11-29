@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Voice Agent</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="hero-text">
+    <span class="badge">05 &nbsp;AI</span>
+    <h1>VOICE<br><span>AGENT</span></h1>
+    <p class="tagline">Automate conversations. Delight customers. Save time.</p>
+  </div>
+  <div class="hero-bot">
+    <div class="bot-head">
+      <div class="bot-face">
+        <span class="eye left"></span><span class="eye right"></span>
+        <span class="smile"></span>
+      </div>
+      <div class="headset"></div>
+    </div>
+    <div class="sound-bubble"><span></span><span></span><span></span><span></span><span></span></div>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ============ LEFT COLUMN ============ -->
+  <aside class="left-col">
+
+    <section class="card">
+      <h2><span class="icon q">?</span> PROBLEM</h2>
+      <p>Businesses miss calls, delay responses, and lose customers due to limited support.</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="icon bulb"></span> WHAT IT DOES</h2>
+      <p>AI Voice Agents handle calls, answer questions, book appointments, and take actions – just like a human.</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="icon gear"></span> KEY FEATURES</h2>
+      <ul class="check-list">
+        <li>Natural, Human-like Conversations</li>
+        <li>24/7 Availability</li>
+        <li>Call Routing &amp; Transfers</li>
+        <li>Appointment Booking</li>
+        <li>CRM &amp; API Integrations</li>
+        <li>Multi-language Support</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><span class="icon grad"></span> SKILLS YOU SHOW</h2>
+      <ul class="check-list">
+        <li>Voice AI &amp; Conversational Design</li>
+        <li>Prompt Engineering for Voice</li>
+        <li>API Integration (Telephony, CRM)</li>
+        <li>Workflow Automation</li>
+        <li>Testing &amp; Performance Optimization</li>
+      </ul>
+    </section>
+
+    <section class="card impact">
+      <h2><span class="icon chart"></span> IMPACT</h2>
+      <p>Improve customer experience, reduce response time, and scale support without increasing headcount.</p>
+    </section>
+  </aside>
+
+  <!-- ============ RIGHT / DASHBOARD ============ -->
+  <section class="dashboard">
+
+    <div class="dash-head">
+      <h2>Voice Agent Dashboard</h2>
+      <span id="agentStatus" class="agent-status idle">● Agent Idle</span>
+    </div>
+
+    <!-- LIVE CALL PANEL -->
+    <div class="panel live-panel">
+      <div class="live-row">
+        <div class="caller">
+          <div class="avatar">👩</div>
+          <div>
+            <strong>Customer</strong><br>
+            <small>+1 (555) 123-4567</small>
+          </div>
+        </div>
+
+        <div class="wave-wrap">
+          <canvas id="waveCanvas" width="520" height="60"></canvas>
+        </div>
+
+        <div class="duration">
+          <small>Duration</small><br>
+          <strong id="callTimer">00:00</strong>
+        </div>
+
+        <button id="startCallBtn" class="btn start">📞 Start Call</button>
+        <button id="endCallBtn" class="btn end hidden">📵 End Call</button>
+      </div>
+
+      <!-- transcript -->
+      <div id="transcript" class="transcript">
+        <div class="hint">Press <b>Start Call</b> and speak. Try saying: <i>"How much does it cost?"</i>, <i>"Book a demo"</i>, or <i>"I need help"</i>.</div>
+      </div>
+      <p id="micNote" class="mic-note hidden">🎙️ Listening… speak now. (Chrome/Edge recommended)</p>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat"><small>Total Calls</small><strong id="statTotal">1,248</strong><em class="up">↑ 18%</em></div>
+      <div class="stat"><small>Calls Resolved</small><strong id="statResolved">1,016</strong><em class="up">↑ 22%</em></div>
+      <div class="stat"><small>Appointments Booked</small><strong id="statBooked">328</strong><em class="up">↑ 25%</em></div>
+      <div class="stat"><small>Avg. Call Duration</small><strong id="statAvg">03:42</strong><em class="down">↓ 5%</em></div>
+    </div>
+
+    <!-- ANALYTICS + INTENTS -->
+    <div class="two-col">
+      <div class="panel">
+        <h3>Call Analytics</h3>
+        <canvas id="analyticsChart" width="480" height="220"></canvas>
+        <div class="days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>Top Intents</h3>
+        <div class="intent-bar"><label>Pricing Inquiry</label><div class="bar"><div id="barPricing" class="fill" style="width:42%"></div></div><span id="pctPricing">42%</span></div>
+        <div class="intent-bar"><label>Book a Demo</label><div class="bar"><div id="barDemo" class="fill" style="width:28%"></div></div><span id="pctDemo">28%</span></div>
+        <div class="intent-bar"><label>Support Request</label><div class="bar"><div id="barSupport" class="fill" style="width:16%"></div></div><span id="pctSupport">16%</span></div>
+        <div class="intent-bar"><label>General Question</label><div class="bar"><div id="barGeneral" class="fill" style="width:14%"></div></div><span id="pctGeneral">14%</span></div>
+      </div>
+    </div>
+
+    <!-- CALL SUMMARY -->
+    <div id="summaryPanel" class="panel summary hidden">
+      <h3>Call Summary</h3>
+      <p id="summaryText"></p>
+      <div class="done">✅ Action Completed</div>
+      <ul id="actionList" class="action-list"></ul>
+    </div>
+
+    <!-- WORKFLOW -->
+    <div class="panel">
+      <h3>Voice Agent Workflow</h3>
+      <div class="workflow">
+        <div class="wf-step"><span>📞</span><p>Incoming<br>Call</p></div>
+        <div class="wf-arrow">→</div>
+        <div class="wf-step"><span>🧠</span><p>Intent<br>Detection</p></div>
+        <div class="wf-arrow">→</div>
+        <div class="wf-step"><span>⚙️</span><p>Process<br>Request</p></div>
+        <div class="wf-arrow">→</div>
+        <div class="wf-step"><span>✅</span><p>Take<br>Action</p></div>
+        <div class="wf-arrow">→</div>
+        <div class="wf-step"><span>📧</span><p>Update CRM /<br>Send Email</p></div>
+      </div>
+      <p class="wf-note">Every call you make in the demo follows this exact pipeline automatically.</p>
+    </div>
+
+  </section>
+</main>
+
+<footer class="footer">AI Voice Agent · Built with the Web Speech API · No API key required for the demo</footer>
+
+<script src="assets/js/app.js"></script>
+<script src="assets/js/voice-agent.js"></script>
+</body>
+</html>
